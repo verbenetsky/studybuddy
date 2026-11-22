@@ -1,8 +1,30 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-app = FastAPI(title="StudyBuddy")
+from . import models  # noqa: F401  (registers tables)
+from .database import Base, engine
+from .routers import subjects, textbooks, users
 
 
-@app.get("/")
-def read_root():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(
+    title="StudyBuddy API",
+    description="Students exchange used textbooks and book peer tutoring.",
+    version="0.2.0",
+    lifespan=lifespan,
+)
+
+app.include_router(users.router)
+app.include_router(subjects.router)
+app.include_router(textbooks.router)
+
+
+@app.get("/", tags=["health"])
+def root():
     return {"message": "Hello World"}

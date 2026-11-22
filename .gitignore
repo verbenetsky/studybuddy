@@ -1,17 +1,7 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.pytest_cache/
-
-# Virtual environment
 .venv/
-venv/
-
-# IDE
+__pycache__/
+*.pyc
 .idea/
-.claude/
-
-# Environment variables
 .env
+*.db
+.pytest_cache/

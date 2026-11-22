@@ -1,0 +1,403 @@
+{
+  "info": {
+    "name": "StudyBuddy API",
+    "description": "Textbook CRUD flow for the Week 4 mid-point demo. Run the folder in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Create user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ola Kowalska\",\n  \"email\": \"ola.{{$timestamp}}@umcs.pl\",\n  \"university\": \"UMCS\",\n  \"role\": \"student\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "A new student joins the platform."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"userId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Create subject",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/subjects",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "subjects"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Calculus {{$timestamp}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"subjectId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Create textbook (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"owner_id\": {{userId}},\n  \"subject_id\": {{subjectId}},\n  \"title\": \"Calculus, 8th ed.\",\n  \"condition\": \"good\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "A student offers a used textbook for exchange."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test(\"status is available\", () => pm.expect(b.status).to.eql(\"available\"));",
+              "pm.collectionVariables.set(\"textbookId\", b.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. List textbooks (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks?status=available",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "available"
+            }
+          ]
+        },
+        "description": "Students browse textbooks that are still available."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"list is not empty\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Get textbook by id (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks/{{textbookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks",
+            "{{textbookId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"correct id\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"textbookId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Reserve textbook (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks/{{textbookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks",
+            "{{textbookId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"reserved\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Another student reserves the book, so nobody else can take it."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status is reserved\", () => pm.expect(pm.response.json().status).to.eql(\"reserved\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Delete textbook (DELETE)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks/{{textbookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks",
+            "{{textbookId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. ERROR: get deleted textbook -> 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks/{{textbookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks",
+            "{{textbookId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. ERROR: invalid data -> 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"owner_id\": {{userId}},\n  \"subject_id\": {{subjectId}},\n  \"title\": \"\",\n  \"condition\": \"broken\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"422 Unprocessable\", () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. ERROR: unknown owner -> 404",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"owner_id\": 999999,\n  \"subject_id\": {{subjectId}},\n  \"title\": \"Ghost book\",\n  \"condition\": \"new\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "subjectId",
+      "value": ""
+    },
+    {
+      "key": "textbookId",
+      "value": ""
+    }
+  ]
+}
