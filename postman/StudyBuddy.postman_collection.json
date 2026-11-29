@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "StudyBuddy API",
-    "description": "Textbook CRUD flow for the Week 4 mid-point demo. Run the folder in order.",
+    "description": "Full StudyBuddy flow: textbook CRUD, exchange requests and tutoring sessions, with error cases. Run the requests in order.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -42,7 +42,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set(\"userId\", pm.response.json().id);"
+              "pm.collectionVariables.set(\"userId\", pm.response.json().id);",
+              "pm.collectionVariables.set(\"lastEmail\", pm.response.json().email);"
             ]
           }
         }
@@ -380,6 +381,398 @@
           }
         }
       ]
+    },
+    {
+      "name": "11. ERROR: duplicate email -> 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Copy\",\n  \"email\": \"{{lastEmail}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Create second student (buyer)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ben Nowak\",\n  \"email\": \"ben.{{$timestamp}}@umcs.pl\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"buyerId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Create textbook for exchange",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"owner_id\": {{userId}},\n  \"subject_id\": {{subjectId}},\n  \"title\": \"Physics, 3rd ed.\",\n  \"condition\": \"used\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"textbookId2\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Request exchange (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/exchange-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exchange-requests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"textbook_id\": {{textbookId2}},\n  \"requester_id\": {{buyerId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status is pending\", () => pm.expect(pm.response.json().status).to.eql(\"pending\"));",
+              "pm.collectionVariables.set(\"requestId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. ERROR: request own textbook -> 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/exchange-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exchange-requests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"textbook_id\": {{textbookId2}},\n  \"requester_id\": {{userId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Accept exchange (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/exchange-requests/{{requestId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exchange-requests",
+            "{{requestId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"accepted\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status is accepted\", () => pm.expect(pm.response.json().status).to.eql(\"accepted\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Textbook is now exchanged (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/textbooks/{{textbookId2}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "textbooks",
+            "{{textbookId2}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status is exchanged\", () => pm.expect(pm.response.json().status).to.eql(\"exchanged\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Book tutoring session (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/tutoring-sessions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tutoring-sessions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tutor_id\": {{buyerId}},\n  \"student_id\": {{userId}},\n  \"subject_id\": {{subjectId}},\n  \"start_time\": \"2026-12-01T10:00:00\",\n  \"duration_minutes\": 60\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"sessionId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. ERROR: double booking -> 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/tutoring-sessions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tutoring-sessions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tutor_id\": {{buyerId}},\n  \"student_id\": {{userId}},\n  \"subject_id\": {{subjectId}},\n  \"start_time\": \"2026-12-01T10:30:00\",\n  \"duration_minutes\": 60\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20. Cancel tutoring session (DELETE)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/tutoring-sessions/{{sessionId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tutoring-sessions",
+            "{{sessionId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -397,6 +790,26 @@
     },
     {
       "key": "textbookId",
+      "value": ""
+    },
+    {
+      "key": "lastEmail",
+      "value": ""
+    },
+    {
+      "key": "buyerId",
+      "value": ""
+    },
+    {
+      "key": "textbookId2",
+      "value": ""
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
       "value": ""
     }
   ]

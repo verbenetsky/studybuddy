@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -44,3 +45,32 @@ class TextbookOut(TextbookCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
     status: Status
+
+
+class ExchangeRequestCreate(BaseModel):
+    textbook_id: int
+    requester_id: int
+
+
+class ExchangeRequestUpdate(BaseModel):
+    status: Literal["accepted", "rejected"]
+
+
+class ExchangeRequestOut(ExchangeRequestCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    status: Literal["pending", "accepted", "rejected"]
+
+
+class TutoringSessionCreate(BaseModel):
+    tutor_id: int
+    student_id: int
+    subject_id: int
+    start_time: datetime
+    duration_minutes: int = Field(default=60, ge=15, le=240)
+
+
+class TutoringSessionOut(TutoringSessionCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    status: str
